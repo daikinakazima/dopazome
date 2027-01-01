@@ -671,7 +671,7 @@ B.toggle('calm',calm);$('soft').hidden=!reduce;$('go').onclick=()=>{calm=false;B
 addEventListener('keydown',e=>{if(S.mode!=='play'||e.target.type==='text')return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undoIt()}else if(!e.ctrlKey&&!e.metaKey&&e.key>='1'&&e.key<='8')setInk(e.key-1)});
 
 /* ───────── できあがり ───────── */
-let luck=null,url='',list=[],wall=null;
+let luck=null,url='',list=[],wall=null,pic=null,picN=0,txt='';
 function render(){const L=1400,k=L/Math.max(S.w,S.h),w=Math.max(2,Math.round(S.w*k)),h=Math.max(2,Math.round(S.h*k)),t=gl.createTexture(),f=gl.createFramebuffer();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,w,h);gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,CA[0],gl.TEXTURE_2D,t,0);
  show({f,w,h});const d=new Uint8ClampedArray(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,d);gl.deleteFramebuffer(f);gl.deleteTexture(t);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').putImageData(new ImageData(d,w,h),0,0);return c}
 const F=s=>`${s}px "Dela Gothic One","Yu Gothic",sans-serif`,used=()=>list.filter(p=>!p.off);
@@ -683,21 +683,31 @@ function ground(pl){const c=document.createElement('canvas');c.width=pl.W;c.heig
 function seal(x,a){const t=[...($('seal').value.trim()||'ドパ')].slice(0,4),z=clamp(Math.min(a.w,a.h)*.15,26,130),sx=a.x+Math.min(a.w*.05,40),sy=a.yy+a.h-z-Math.min(a.h*.04,40);x.save();x.translate(sx+z/2,sy+z/2);x.rotate(-.05);x.fillStyle='#d3121a';x.beginPath();x.roundRect(-z/2,-z/2,z,z,z*.12);x.fill();x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
  const P=t.length===1?[[0,0,.72]]:t.length===2?[[0,-.23,.44],[0,.23,.44]]:[[.22,-.22,.41],[.22,.22,.41],[-.22,t.length===3?0:-.22,.41],[-.22,.22,.41]];t.forEach((g,i)=>{x.font=F(z*P[i][2]);x.fillText(g,P[i][0]*z,P[i][1]*z+z*.02)});x.restore()}
 function put(c){const s=$('stage');s.width=c.width;s.height=c.height;s.getContext('2d').drawImage(c,0,0)}
-function finish(c,pl){seal(c.getContext('2d'),pl.at.at(-1));put(c);c.toBlob(b=>{if(!b||wall)return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);$('shot').src=url;$('save').href=url;$('shot').hidden=false;$('stage').hidden=true},'image/png')}
+function finish(c,pl){const n=++picN;pic=null;seal(c.getContext('2d'),pl.at.at(-1));put(c);c.toBlob(b=>{if(!b||wall||n!==picN)return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);$('shot').src=url;$('save').href=url;$('shot').hidden=false;$('stage').hidden=true;c.toBlob(j=>{if(n===picN)pic={png:b,jpg:j||b}},'image/jpeg',.93)},'image/png')}
 function compose(){const ps=used();wall=null;const pl=plan(ps),c=ground(pl),x=c.getContext('2d');ps.forEach((p,i)=>hang(x,p,pl.at[i],i));finish(c,pl)}
 /* 一枚ずつダダダッと壁に貼る */
 function wallStep(dt){const w=wall,ps=w.ps;w.t+=dt;while(w.i<ps.length&&w.t>=w.gap){w.t-=w.gap;hang(w.c.getContext('2d'),ps[w.i],w.pl.at[w.i],w.i);w.i++;Snd.don(.9);Snd.pluck(4+w.i%11,.3)}
  if(w.i>=ps.length){wall=null;finish(w.c,w.pl);Snd.fan();confetti(220,VW/2,VH*.45,1500);return}
  put(w.c);const k=clamp(w.t/w.gap);hang($('stage').getContext('2d'),ps[w.i],w.pl.at[w.i],w.i,mix(1.9,1,k*k),clamp(k*2.5))}
 function leaves(){$('lvbox').hidden=list.length<2;$('leaves').replaceChildren(...list.map((p,i)=>{const b=document.createElement('button');b.append(thumb(p));b.setAttribute('aria-label',`${i+1}枚目`);b.setAttribute('aria-pressed',!p.off);b.onclick=()=>{if(!p.off&&used().length<2)return;p.off=!p.off;b.setAttribute('aria-pressed',!p.off);Snd.don(.5);compose();post()};return b}))}
-function post(){const web=/^https?:/.test(location.href)&&!/claude|localhost|127\./.test(location.host)?'\n'+location.origin+location.pathname:'';$('x').href='https://x.com/intent/post?text='+encodeURIComponent(`ドパ初め2027、${used().length}枚書いて墨を${vol(S.ml)}出したら「${luck[0]}」でした。\n#ドパ初め${web}`)}
+function post(){const web=/^https?:/.test(location.href)&&!/claude|localhost|127\./.test(location.host)?'\n'+location.origin+location.pathname:'';txt=`ドパ初め2027、${used().length}枚書いて墨を${vol(S.ml)}出したら「${luck[0]}」でした。\n#ドパ初め${web}`;$('x').href='https://x.com/intent/post?text='+encodeURIComponent(txt);sayX()}
 const LUCK=[['末ドパ','静かな一枚。余白まで味わう一年になりそう。'],['小ドパ','いい出だし。小さなごほうびがちょこちょこ届く年。'],['中ドパ','出てます。やりたいことが、するっと進む年。'],['大ドパ','かなり出ました。遠慮をやめるほどうまくいく年。'],['極ドパ','もう止まりません。何をしても楽しい年、確定。'],['墨没','半紙が沈みました。今年のあなたを止められる紙はない。']];
 $('done').onclick=async()=>{if(S.mode!=='play'||slide)return;if(!S.strokes&&!pages.length)return tip('まだ白紙です。何か書いてから完成できます');hands.clear();closePaper();leave(sp);sp=null;inv=0;endBurst(true);settle();
  S.mode='shown';Snd.rub(0,0);Snd.charge(0);list=[...pages];if(S.strokes)list.push({img:render(),w:S.w,h:S.h});if(!used().length)list.at(-1).off=false;const m=S.ml;luck=LUCK[m<80?0:m<400?1:m<1300?2:m<4000?3:m<15000?4:5];$('luck').textContent=luck[0];$('say').textContent=luck[1];
  try{await Promise.race([document.fonts.load('40px "Dela Gothic One"','ドパ初め出した墨2027'),new Promise(r=>setTimeout(r,1200))])}catch{}
  $('shot').hidden=true;$('stage').hidden=false;const ps=used(),pl=plan(ps);wall={ps,pl,c:ground(pl),i:0,t:0,gap:clamp(2.4/ps.length,.06,.3)};put(wall.c);leaves();post();B.add('shown');$('res').hidden=false};
 $('seal').oninput=e=>{if(!e.isComposing)compose()};$('seal').addEventListener('compositionend',()=>compose());
-const hidden=/claude/.test(location.host)||location.origin==='null';if(hidden)$('save').hidden=true;$('how').textContent=(hidden?'画像を長押し（パソコンは右クリック）で保存できます。':'')+'Xには、保存した画像を付けて投稿してください。';
+const hidden=/claude/.test(location.host)||location.origin==='null';if(hidden)$('save').hidden=true;
+/* Xの投稿リンクには画像を付けられない。スマホは端末の共有へ画像ごと渡し、パソコンは画像をコピーしてから開く */
+const canShare=()=>{try{return navigator.canShare({files:[new File(['a'],'a.jpg',{type:'image/jpeg'})]})}catch{return false}};
+let way=hidden?'link':coarse&&canShare()?'share':!coarse&&window.ClipboardItem&&navigator.clipboard?.write?'copy':'link';
+const PASTE=/Mac/.test(navigator.platform)?'⌘V':'Ctrl+V';
+function sayX(t){$('x').textContent=way==='share'?'画像つきで投稿する':way==='copy'?'画像をコピーしてXへ':'Xに投稿する';$('how').textContent=t||(way==='share'?'共有先でXを選ぶと、画像と文が入ります。':way==='copy'?`Xが開いたら ${PASTE} で画像を貼り付けてください。`:(hidden?'画像を長押し（パソコンは右クリック）で保存できます。':'')+'Xには、保存した画像を付けて投稿してください。')}
+const giveUp=t=>{way='link';sayX(t)};
+$('x').onclick=async e=>{if(way==='link')return;e.preventDefault();if(!pic)return sayX('画像を仕上げています。少し待ってから押してください。');const p=pic;
+ if(way==='share'){try{await navigator.share({files:[new File([p.jpg],'dopazome2027.jpg',{type:p.jpg.type})],text:txt})}catch(x){if(x.name!=='AbortError'&&x.name!=='InvalidStateError')giveUp('画像を渡せませんでした。画像を保存してから、もう一度押してXで付けてください。')}return}
+ try{await navigator.clipboard.write([new ClipboardItem({'image/png':p.png})])}catch{return giveUp('画像をコピーできませんでした。画像を保存してから、もう一度押してXで付けてください。')}
+ $('x').textContent=`コピーしました。${PASTE}で貼れます`;await new Promise(r=>setTimeout(r,900));const w=window.open($('x').href,'_blank');if(w){w.opener=null;sayX()}else giveUp(`画像はコピー済みです。もう一度押すとXが開くので、${PASTE} で貼り付けてください。`)};
 const resume=()=>{S.mode='play';B.remove('shown');$('res').hidden=true;fit(true)};
 $('back').onclick=()=>{wall=null;resume()};$('again').onclick=()=>{wall=null;resume();S.ml=S.gauge=0;S.ready=false;B.remove('ready');for(const p of pages)if(p.img.src)URL.revokeObjectURL(p.img.src);pages=[];odaiAt=0;pile();fresh()};
 
